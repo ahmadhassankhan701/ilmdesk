@@ -1,30 +1,7 @@
 "use client";
 import { db } from "@/firebase";
-import { ExpandMore, Topic } from "@mui/icons-material";
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  Box,
-  Card,
-  CardContent,
-  Grid,
-  List,
-  ListItem,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  Skeleton,
-  Typography,
-} from "@mui/material";
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  query,
-  where,
-} from "firebase/firestore";
+import { Box, Card, CardContent, Grid, Skeleton, Typography } from "@mui/material";
+import { doc, getDoc } from "firebase/firestore";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import React, { useEffect, useState, Suspense, useCallback } from "react";
@@ -138,32 +115,29 @@ const ModulesPage = () => {
               Modules
             </Typography>
             <Box mt={5}>
-              {modules.map((item) => (
-                <Link
-                  key={item.id}
-                  href={{
-                    pathname: "/courses/content",
-                    query: {
-                      id: item.id,
-                      courseId: courseId, // Pass the courseId to the content page
-                    },
-                  }}
-                  style={{
-                    textDecoration: "none",
-                    color: "inherit",
-                    marginBottom: 10,
-                  }}
-                >
-                  <Accordion sx={{ mb: 1 }}>
-                    <AccordionSummary
-                      aria-controls="panel2-content"
-                      id="panel2-header"
-                    >
-                      {item.name}
-                    </AccordionSummary>
-                  </Accordion>
-                </Link>
-              ))}
+              {modules.map((item) => {
+                const submodules = Array.isArray(item.submodules) ? item.submodules : [];
+                return (
+                  <Box key={item.id} sx={{ mb: 1.5, bgcolor: "#fff", border: "1px solid #E2E8EC", borderRadius: "16px", overflow: "hidden" }}>
+                    <Typography sx={{ px: 2, pt: 1.75, fontWeight: 700, color: "#0A192F" }}>{item.name}</Typography>
+                    {submodules.length === 0 ? (
+                      <Link href={{ pathname: "/courses/content", query: { id: item.id, courseId } }} style={{ textDecoration: "none" }}>
+                        <Box sx={{ px: 2, py: 1.25, color: "#0D9AAC", fontWeight: 600 }}>Open lesson</Box>
+                      </Link>
+                    ) : (
+                      <Box sx={{ display: "flex", flexDirection: "column", pb: 1 }}>
+                        {submodules.map((sub) => (
+                          <Link key={sub.id} href={{ pathname: "/courses/content", query: { id: sub.id, courseId } }} style={{ textDecoration: "none", color: "inherit" }}>
+                            <Box sx={{ px: 2, py: 1.25, color: "#0D9AAC", fontWeight: 600, "&:hover": { bgcolor: "#F0F3F5" } }}>
+                              {sub.name}
+                            </Box>
+                          </Link>
+                        ))}
+                      </Box>
+                    )}
+                  </Box>
+                );
+              })}
             </Box>
           </Box>
         </Box>

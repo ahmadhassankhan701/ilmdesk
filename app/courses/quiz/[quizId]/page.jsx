@@ -16,6 +16,7 @@ import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import PublicQuizResult from "@/components/Quiz/PublicQuizResult";
 import { useAuth } from "@/context/AuthContext";
+import { quizAccess, quizMoment } from "@/lib/quizWindow";
 
 function formatTime(seconds) {
   const mins = Math.floor(seconds / 60);
@@ -87,8 +88,17 @@ const page = ({ params }) => {
 
   const quizLength = quiz.questions?.length || 0;
   const handleStart = async () => {
+    const live = quizAccess(quiz);
+    if (!live.open) {
+      toast.info(live.phase === "upcoming" ? "This quiz is not open yet." : "This quiz is closed.");
+      return;
+    }
+    const minutes = Number.parseInt(quiz.duration, 10);
+    const durationMs = Number.isFinite(minutes) && minutes > 0 ? minutes * 60 * 1000 : 0;
+    const windowEnd = quizMoment(quiz.endsAt);
+    const cap = durationMs && windowEnd ? Math.min(Date.now() + durationMs, windowEnd) : durationMs ? Date.now() + durationMs : windowEnd;
     setQuizStart(true);
-    setTimeLeft(parseInt(quiz.duration * 60));
+    setTimeLeft(cap ? Math.max(1, Math.floor((cap - Date.now()) / 1000)) : null);
   };
   const checkIfAttempted = async (stId) => {
     try {
@@ -392,6 +402,15 @@ const page = ({ params }) => {
                     <Typography color="text.secondary">
                       Duration: {quiz.duration}mins
                     </Typography>
+                    {quiz.startsAt ? (
+                      <Typography color="text.secondary">
+                        {quizAccess(quiz).phase === "upcoming"
+                          ? `Opens ${new Date(quiz.startsAt).toLocaleString()}`
+                          : quizAccess(quiz).phase === "open"
+                            ? `Open until ${new Date(quiz.endsAt).toLocaleString()}`
+                            : "This quiz is closed."}
+                      </Typography>
+                    ) : null}
                     <Button
                       fullWidth
                       variant="contained"
@@ -405,7 +424,7 @@ const page = ({ params }) => {
                         },
                       }}
                       onClick={handleStart}
-                      disabled={quizLength === 0}
+                      disabled={quizLength === 0 || (quiz.startsAt && !quizAccess(quiz).open)}
                     >
                       Start
                     </Button>

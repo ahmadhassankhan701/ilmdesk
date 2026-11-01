@@ -21,7 +21,7 @@ import { clearSession } from "@/lib/accounts";
 import { destinationFor } from "@/lib/roles";
 import { pageColumnSx } from "@/lib/pageColumn";
 
-const navItems = ["Home", "Courses", "Classes", "About", "Contact"];
+const navItems = ["Home", "Courses", "Classes", "Competitions", "About", "Contact"];
 const primary = "#0D9AAC";
 const accent = "#FF6B6B";
 const accentHover = "#E85D5D";

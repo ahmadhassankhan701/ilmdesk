@@ -101,6 +101,7 @@ export default function SideBar({ children }) {
     ? [
         { name: "Dashboard", icon: DashboardOutlined, route: "/dashboard" },
         { name: "Curriculum", icon: MenuBookOutlined, route: "/dashboard/curriculum" },
+        { name: "Competitions", icon: QuizOutlined, route: "/dashboard/competitions" },
         { name: "Reviews", icon: RateReviewOutlined, route: "/dashboard/reviews" },
         { name: "Payments", icon: AccountBalanceWalletOutlined, route: "/dashboard/payments" },
         { name: "Teachers", icon: Groups, route: "/dashboard/teachers" },

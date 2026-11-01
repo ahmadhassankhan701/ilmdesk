@@ -24,6 +24,7 @@ import {
 import { doc, getDoc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
+import { quizAccess } from "@/lib/quizWindow";
 const QUESTIONS_PER_PAGE = 10;
 const page = ({ params }) => {
   const route = useRouter();
@@ -55,6 +56,12 @@ const page = ({ params }) => {
     fetchQuiz();
   }, [quizId]);
 
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const access = quizAccess(quiz, now);
   const quizLength = quiz.questions?.length || 0;
   const handleOptionSelect = (questionId, optionIndex) => {
     setSelectedAnswers({
@@ -116,7 +123,7 @@ const page = ({ params }) => {
       ) : (
         <Container mt={5}>
           <Box mt={5}>
-            {quiz.questions ? (
+            {quiz.questions && access.open ? (
               <Box
                 sx={{
                   boxShadow: "0 0 10px 0 rgba(0,0,0,0.1)",
@@ -311,7 +318,7 @@ const page = ({ params }) => {
                     my={2}
                     fontWeight={"bold"}
                   >
-                    No quiz available
+                    {access.phase === "upcoming" ? "This quiz is not open yet" : access.phase === "closed" && quiz.startsAt ? "This quiz is closed" : "No quiz available"}
                   </Typography>
                 </Box>
               </Box>

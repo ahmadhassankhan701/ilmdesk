@@ -15,13 +15,16 @@ import { db } from "@/firebase";
 import {
   addClassItem,
   addCourseModule,
+  addCourseSubmodule,
   deleteClassItem,
   deleteClassTree,
   deleteCourseModule,
+  deleteCourseSubmodule,
   deleteCourseTree,
   listClassItems,
   renameClassItem,
   renameCourseModule,
+  renameCourseSubmodule,
   saveCourse,
   setClassImage,
   setClassItemImage,
@@ -35,7 +38,7 @@ import { accent } from "@/lib/brand";
 import ConfirmDeleteDialog from "@/components/Dashboard/ConfirmDeleteDialog";
 
 const CLASS_STEPS = ["Class", "Subject", "Module", "Chapter", "Topic", "Lesson"];
-const COURSE_STEPS = ["Course", "Modules", "Lesson"];
+const COURSE_STEPS = ["Course", "Modules", "Sub-modules", "Lesson"];
 const pine = "#0D9AAC";
 
 function panel(accent = pine) {
@@ -462,6 +465,7 @@ export function CourseStudio({ courseId }) {
   const [course, setCourse] = useState(null);
   const [details, setDetails] = useState({ title: "", subject: "", price: "0", image: "", difficulty: "beginner", desc: "" });
   const [module, setModule] = useState(null);
+  const [submodule, setSubmodule] = useState(null);
   const [step, setStep] = useState(isNew ? 0 : 1);
   const [draft, setDraft] = useState("");
   const [rename, setRename] = useState({ id: "", name: "" });
@@ -536,13 +540,14 @@ export function CourseStudio({ courseId }) {
 
   const openStep = (index) => {
     if (isNew) return index === 0;
+    if (index === 3) return Boolean(submodule);
     if (index === 2) return Boolean(module);
     return Boolean(course);
   };
 
   return (
     <Box sx={{ pb: { xs: 4, md: 6 } }}>
-      <PageTitle eyebrow="Curriculum" title={isNew ? "New course" : details.title || "Course"} body="Name the course, add its modules, then publish each module as a lesson. You can move back and forward between these steps." />
+      <PageTitle eyebrow="Curriculum" title={isNew ? "New course" : details.title || "Course"} body="Name the course, add modules, then add a sub-module for each lesson." />
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, mb: 2, flexWrap: "wrap" }}>
         <BackLink flush onClick={() => router.push("/dashboard/curriculum")} />
         {!isNew && course && (
@@ -554,7 +559,7 @@ export function CourseStudio({ courseId }) {
       <ConfirmDeleteDialog
         open={confirmDelete}
         title="Delete this course?"
-        body={`This removes ${details.title || "this course"}, its modules, lessons, and files. Enrolled students lose access. This cannot be undone.`}
+        body={`This removes ${details.title || "this course"}, its modules, sub-modules, lessons, and files. Enrolled students lose access. This cannot be undone.`}
         confirmLabel="Delete course"
         busy={deleting}
         onClose={() => setConfirmDelete(false)}
@@ -578,6 +583,7 @@ export function CourseStudio({ courseId }) {
                 <Box>
                   <Typography sx={{ fontSize: 13, fontWeight: 700 }}>{label}</Typography>
                   {index === 2 && module && <Typography sx={{ fontSize: 12, color: muted }}>{module.name}</Typography>}
+                  {index === 3 && submodule && <Typography sx={{ fontSize: 12, color: muted }}>{submodule.name}</Typography>}
                 </Box>
               </Box>
             );
@@ -586,7 +592,7 @@ export function CourseStudio({ courseId }) {
         {isNew ? (
           <Box component="form" onSubmit={createCourse} sx={panel()}>
             <Typography sx={{ fontWeight: 700, color: ink, fontSize: 22, mb: 0.5 }}>Name the course</Typography>
-            <Typography sx={{ color: muted, fontSize: 14, mb: 2 }}>Title and subject are enough to start. Modules come next.</Typography>
+            <Typography sx={{ color: muted, fontSize: 14, mb: 2 }}>Title and subject are enough to start. Modules come next, then the sub-modules that hold each lesson.</Typography>
             <TextField size="small" fullWidth label="Title" value={details.title} onChange={(event) => setDetails({ ...details, title: event.target.value })} sx={{ ...fieldSx, mb: 1.5 }} />
             <TextField size="small" fullWidth label="Subject" value={details.subject} onChange={(event) => setDetails({ ...details, subject: event.target.value })} sx={{ ...fieldSx, mb: 2 }} />
             <Button type="submit" sx={{ ...pillButton, width: "auto", bgcolor: primary, color: "#fff", "&:hover": { bgcolor: primaryHover, boxShadow: "none" } }}>Continue</Button>
@@ -611,15 +617,88 @@ export function CourseStudio({ courseId }) {
             />
             <StepMove canBack={false} canNext onBack={() => {}} onNext={() => setStep(1)} />
           </Box>
-        ) : step === 2 && module ? (
+        ) : step === 3 && submodule ? (
           <Box>
-            <LessonComposer kind="course" contentId={module.id} courseId={course.id} title={module.name} />
-            <StepMove canBack canNext={false} onBack={() => setStep(1)} onNext={() => {}} />
+            <LessonComposer kind="course" contentId={submodule.id} courseId={course.id} title={submodule.name} />
+            <StepMove canBack canNext={false} onBack={() => setStep(2)} onNext={() => {}} />
+          </Box>
+        ) : step === 2 && module ? (
+          <Box sx={panel()}>
+            <Typography sx={{ fontWeight: 700, color: ink, fontSize: 22 }}>{module.name}</Typography>
+            <Typography sx={{ color: muted, fontSize: 14, mt: 0.4, mb: 2 }}>
+              Add a sub-module, then open it to publish the lesson. Notes, files, videos, and quizzes belong on the sub-module.
+            </Typography>
+            <Box
+              component="form"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                try {
+                  const modules = await addCourseSubmodule(course.id, course.modules, module.id, draft);
+                  const nextModule = modules.find((item) => item.id === module.id);
+                  setCourse({ ...course, modules });
+                  setModule(nextModule);
+                  setDraft("");
+                } catch (error) {
+                  console.error(error);
+                  toast.error(error.message || "Could not add this sub-module.");
+                }
+              }}
+              sx={{ display: "flex", gap: 1, mb: 2 }}
+            >
+              <TextField size="small" fullWidth placeholder="New sub-module" value={draft} onChange={(event) => setDraft(event.target.value)} sx={fieldSx} />
+              <Button type="submit" sx={{ ...pillButton, width: "auto", px: 2.2, bgcolor: primary, color: "#fff", "&:hover": { bgcolor: primaryHover, boxShadow: "none" } }}>Add</Button>
+            </Box>
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+              {(module.submodules || []).map((item) => (
+                <Row
+                  key={item.id}
+                  name={item.name}
+                  selected={submodule?.id === item.id}
+                  editing={rename.id === item.id}
+                  editName={rename.name}
+                  onEditName={(name) => setRename({ id: item.id, name })}
+                  onOpen={() => {
+                    setSubmodule(item);
+                    setStep(3);
+                  }}
+                  onStartRename={() => setRename({ id: item.id, name: item.name })}
+                  onCancelRename={() => setRename({ id: "", name: "" })}
+                  onSaveRename={async () => {
+                    try {
+                      const modules = await renameCourseSubmodule(course.id, course.modules, module.id, item.id, rename.name);
+                      const nextModule = modules.find((entry) => entry.id === module.id);
+                      setCourse({ ...course, modules });
+                      setModule(nextModule);
+                      if (submodule?.id === item.id) setSubmodule({ ...item, name: rename.name.trim() });
+                      setRename({ id: "", name: "" });
+                    } catch (error) {
+                      console.error(error);
+                      toast.error(error.message || "Could not rename this sub-module.");
+                    }
+                  }}
+                  onRemove={async () => {
+                    if (!window.confirm(`Remove ${item.name}? Its lesson will be deleted.`)) return;
+                    try {
+                      const modules = await deleteCourseSubmodule(course.id, course.modules, module.id, item.id);
+                      const nextModule = modules.find((entry) => entry.id === module.id);
+                      setCourse({ ...course, modules });
+                      setModule(nextModule);
+                      if (submodule?.id === item.id) setSubmodule(null);
+                    } catch (error) {
+                      console.error(error);
+                      toast.error("Could not remove this sub-module.");
+                    }
+                  }}
+                />
+              ))}
+              {(module.submodules || []).length === 0 && <Typography sx={{ color: muted }}>No sub-modules yet.</Typography>}
+            </Box>
+            <StepMove canBack canNext={Boolean(submodule)} onBack={() => setStep(1)} onNext={() => setStep(3)} />
           </Box>
         ) : (
           <Box sx={panel()}>
               <Typography sx={{ fontWeight: 700, color: ink, fontSize: 22 }}>Modules</Typography>
-              <Typography sx={{ color: muted, fontSize: 14, mt: 0.4, mb: 2 }}>Open a module to publish its lesson. You can come back to this list afterward.</Typography>
+              <Typography sx={{ color: muted, fontSize: 14, mt: 0.4, mb: 2 }}>Open a module to add its sub-modules. Each sub-module holds one lesson.</Typography>
               <Box
                 component="form"
                 onSubmit={async (event) => {
@@ -649,6 +728,7 @@ export function CourseStudio({ courseId }) {
                     onEditName={(name) => setRename({ id: item.id, name })}
                     onOpen={() => {
                       setModule(item);
+                      setSubmodule(null);
                       setStep(2);
                     }}
                     onStartRename={() => setRename({ id: item.id, name: item.name })}
@@ -665,11 +745,14 @@ export function CourseStudio({ courseId }) {
                       }
                     }}
                     onRemove={async () => {
-                      if (!window.confirm(`Remove ${item.name}?`)) return;
+                      if (!window.confirm(`Remove ${item.name} and its sub-modules? Their lessons will be deleted.`)) return;
                       try {
                         const modules = await deleteCourseModule(course.id, course.modules, item.id);
                         setCourse({ ...course, modules });
-                        if (module?.id === item.id) setModule(null);
+                        if (module?.id === item.id) {
+                          setModule(null);
+                          setSubmodule(null);
+                        }
                       } catch (error) {
                         console.error(error);
                         toast.error("Could not remove this module.");

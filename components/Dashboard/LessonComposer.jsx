@@ -11,7 +11,7 @@ import { loadLesson, removeStoredFile, saveLesson, uploadCurriculumFile } from "
 import { DIFFICULTIES, emptyQuestion, newBlock, youtubeId } from "@/lib/curriculumFormat";
 import { PDF_MAX_BYTES, imagePrepNote, pdfLimitMessage } from "@/lib/mediaLimits";
 import { prepareImage, UploadPrepError } from "@/lib/prepareUpload";
-import { mergeQuestions, parseCsv, questionsFromTable, sampleCsv } from "@/lib/quizSheet";
+import { toDateTimeLocal } from "@/lib/quizWindow";
 
 const TABS = [
   ["text", "Text"],
@@ -425,7 +425,7 @@ function isUntouchedQuiz(quiz) {
         !(question.explanation || "").trim() &&
         !(question.options || []).some((option) => (option || "").trim())
     );
-  return !(quiz.quizTitle || "").trim() && !String(quiz.quizNumber || "").trim() && !String(quiz.duration || "").trim() && blankQuestions;
+  return !(quiz.quizTitle || "").trim() && !String(quiz.quizNumber || "").trim() && !String(quiz.duration || "").trim() && !quiz.startsAt && !quiz.endsAt && blankQuestions;
 }
 
 function quizName(quiz, index) {
@@ -457,7 +457,7 @@ function QuizDesk({ quizzes, editing, onAdd, onEdit, onBack, onRemove, onChange 
               <Close sx={{ fontSize: 18 }} />
             </IconButton>
           </Box>
-          <QuizBlock block={editing} onChange={(patch) => onChange(editing.id, patch)} />
+          <QuizBlock block={editing} scheduled={kind === "course"} onChange={(patch) => onChange(editing.id, patch)} />
         </Box>
       </Box>
     );
@@ -541,7 +541,7 @@ function downloadFile(name, blob) {
   URL.revokeObjectURL(url);
 }
 
-function QuizBlock({ block, onChange }) {
+export function QuizBlock({ block, onChange, scheduled = false }) {
   const questions = Array.isArray(block.questions) ? block.questions : [emptyQuestion()];
   const csvInput = useRef(null);
   const excelInput = useRef(null);
@@ -608,6 +608,33 @@ function QuizBlock({ block, onChange }) {
         </TextField>
         <TextField size="small" label="Minutes" value={block.duration || ""} onChange={(event) => onChange({ duration: event.target.value })} sx={fieldSx} />
       </Box>
+      {scheduled ? (
+        <Box sx={{ mb: 1.5 }}>
+          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1 }}>
+            <TextField
+              size="small"
+              type="datetime-local"
+              label="Opens"
+              value={toDateTimeLocal(block.startsAt)}
+              onChange={(event) => onChange({ startsAt: event.target.value })}
+              InputLabelProps={{ shrink: true }}
+              sx={fieldSx}
+            />
+            <TextField
+              size="small"
+              type="datetime-local"
+              label="Closes"
+              value={toDateTimeLocal(block.endsAt)}
+              onChange={(event) => onChange({ endsAt: event.target.value })}
+              InputLabelProps={{ shrink: true }}
+              sx={fieldSx}
+            />
+          </Box>
+          <Typography sx={{ color: muted, fontSize: 13, mt: 0.75, lineHeight: 1.5 }}>
+            The quiz stays locked until it opens, then locks again when it closes.
+          </Typography>
+        </Box>
+      ) : null}
       {questions.length === 0 ? (
         <EmptyNote>No questions yet.</EmptyNote>
       ) : (

@@ -12,6 +12,7 @@ import {
 import Grid from "@mui/material/Grid2";
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
+import { formatQuizWhen, quizAccess } from "@/lib/quizWindow";
 
 const QuizList = ({ quizzes, type }) => {
   const [experts, setExperts] = useState([]);
@@ -40,12 +41,26 @@ const QuizList = ({ quizzes, type }) => {
 
     quizzes && classifyQuizzes();
   }, [quizzes]);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
   const quiz = (item) => {
+    const access = quizAccess(item, now);
+    const locked = !access.open;
+    const windowLabel = access.start
+      ? access.phase === "upcoming"
+        ? `Opens ${formatQuizWhen(access.start)}`
+        : access.phase === "open"
+          ? `Open until ${formatQuizWhen(access.end)}`
+          : `Closed ${formatQuizWhen(access.end)}`
+      : "";
     return (
       <ListItem
         key={item.key}
         secondaryAction={
-          item.locked ? (
+          locked ? (
             <IconButton
               sx={{
                 bgcolor: "#0A192F",
@@ -76,7 +91,7 @@ const QuizList = ({ quizzes, type }) => {
                 }}
                 edge="end"
                 aria-label="delete"
-                disabled={item.locked}
+                disabled={locked}
               >
                 <ArrowForwardIos sx={{ color: "white", fontSize: 14 }} />
               </IconButton>
@@ -96,7 +111,7 @@ const QuizList = ({ quizzes, type }) => {
         </ListItemAvatar>
         <ListItemText
           primary={`${item.quizNumber} - ${item.quizTitle}`}
-          secondary={`mode: ${item.mode} - duration: ${item.duration} mins`}
+          secondary={`${item.mode} · ${item.duration || 0} min${windowLabel ? ` · ${windowLabel}` : ""}`}
         />
       </ListItem>
     );
