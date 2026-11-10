@@ -12,6 +12,7 @@ import { DIFFICULTIES, emptyQuestion, newBlock, youtubeId } from "@/lib/curricul
 import { PDF_MAX_BYTES, imagePrepNote, pdfLimitMessage } from "@/lib/mediaLimits";
 import { prepareImage, UploadPrepError } from "@/lib/prepareUpload";
 import { toDateTimeLocal } from "@/lib/quizWindow";
+import { mergeQuestions, parseCsv, questionsFromTable, sampleCsv } from "@/lib/quizSheet";
 
 const TABS = [
   ["text", "Text"],
@@ -378,6 +379,7 @@ export default function LessonComposer({ kind, contentId, courseId, title }) {
           {tab === "quiz" && (
             <QuizDesk
               quizzes={quizzes}
+              scheduled={kind === "course"}
               editing={quizzes.find((quiz) => quiz.id === editingQuizId) || null}
               onAdd={() => {
                 const created = newBlock("quiz");
@@ -441,7 +443,7 @@ function questionCount(quiz) {
   ).length;
 }
 
-function QuizDesk({ quizzes, editing, onAdd, onEdit, onBack, onRemove, onChange }) {
+function QuizDesk({ quizzes, editing, scheduled, onAdd, onEdit, onBack, onRemove, onChange }) {
   if (editing) {
     return (
       <Box>
@@ -457,7 +459,7 @@ function QuizDesk({ quizzes, editing, onAdd, onEdit, onBack, onRemove, onChange 
               <Close sx={{ fontSize: 18 }} />
             </IconButton>
           </Box>
-          <QuizBlock block={editing} scheduled={kind === "course"} onChange={(patch) => onChange(editing.id, patch)} />
+          <QuizBlock block={editing} scheduled={scheduled} onChange={(patch) => onChange(editing.id, patch)} />
         </Box>
       </Box>
     );
