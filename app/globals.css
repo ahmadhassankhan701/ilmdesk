@@ -37,3 +37,10 @@
 .slick-dots li.slick-active button::before {
 	content: " ";
 }
+
+/* Script face for the signatures on quiz result cards. */
+@font-face {
+  font-family: "Ilmdesk Signature";
+  src: url("/fonts/GreatVibes-Regular.woff") format("woff");
+  font-display: swap;
+}

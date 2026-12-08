@@ -108,7 +108,7 @@ export default function CompetitionsDesk() {
       <PageTitle
         eyebrow="Competitions"
         title="Quiz competitions"
-        body="A competition is only a quiz. It stays locked until the opening time, then locks again when it closes."
+        body="A competition is a timed quiz. It stays locked until the opening time, unlocks for the window you set, then locks again when it closes. Open Results for the leaderboard and Excel download."
       />
       {editing ? (
         <Box sx={{ bgcolor: "#fff", borderRadius: "22px", borderTop: "3px solid #0D9AAC", p: { xs: 2, md: 3 } }}>
@@ -152,6 +152,9 @@ export default function CompetitionsDesk() {
                       <Typography sx={{ color: muted, fontSize: 13, mt: 0.35 }}>{status}</Typography>
                     </Box>
                     <Box sx={{ display: "flex", gap: 1 }}>
+                      <Button type="button" onClick={() => router.push(`/dashboard/results?quiz=${quiz.id}`)} sx={{ textTransform: "none", fontWeight: 700, color: primary }}>
+                        Results
+                      </Button>
                       <Button type="button" onClick={() => setEditing(blockFromQuiz(quiz))} sx={{ textTransform: "none", fontWeight: 700, color: ink }}>
                         Edit
                       </Button>

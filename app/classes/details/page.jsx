@@ -20,6 +20,8 @@ import { DuplicateReviewError, listApprovedClassReviews, submitClassReview } fro
 import { resolveLessonPath } from "@/lib/classCatalog";
 import { chapterAnchor, classAnchor, lessonPath, modulePath, subjectPath } from "@/lib/classPath";
 import LegacyClassRedirect from "@/components/Classes/LegacyClassRedirect";
+import VideoCards from "@/components/Lesson/VideoCards";
+import { lessonVideos } from "@/lib/curriculumFormat";
 
 const tabs = ["Theory", "Quizzes", "Files", "Videos"];
 
@@ -287,7 +289,7 @@ export function LessonPage({ classSlug, subjectSlug, moduleSlug, chapterSlug, to
     }
   };
 
-  const youtubeVideos = useMemo(() => content.youtubeLinks || [], [content]);
+  const youtubeVideos = useMemo(() => lessonVideos(content), [content]);
   const images = useMemo(() => lessonImages(content), [content]);
   useEffect(() => {
     const featured = images.findIndex((image) => image.featured);
@@ -503,19 +505,7 @@ export function LessonPage({ classSlug, subjectSlug, moduleSlug, chapterSlug, to
 
                 {tab === 3 && (
                   youtubeVideos.length > 0 ? (
-                    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 1.5 }}>
-                      {youtubeVideos.map((item, index) => (
-                        <Box key={`${item}-${index}`} sx={{ position: "relative", pt: "56.25%", borderRadius: "16px", overflow: "hidden", bgcolor: ink }}>
-                          <Box
-                            component="iframe"
-                            title={`Lesson video ${index + 1}`}
-                            src={`https://www.youtube.com/embed/${item}`}
-                            allowFullScreen
-                            sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
-                          />
-                        </Box>
-                      ))}
-                    </Box>
+                    <VideoCards videos={youtubeVideos} />
                   ) : (
                     <Box>
                       <Typography sx={{ fontWeight: 700, fontSize: 22 }}>No videos yet</Typography>

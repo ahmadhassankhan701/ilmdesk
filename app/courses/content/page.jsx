@@ -7,7 +7,6 @@ import {
   Backdrop,
   Box,
   Button,
-  CardMedia,
   Typography,
   Tabs,
   Tab,
@@ -31,6 +30,8 @@ import moment from "moment";
 import QuizList from "@/components/Quiz/QuizList";
 import PDFCourseModal from "@/components/Modals/PDFCourseModal";
 import { useAuth } from "@/context/AuthContext";
+import VideoCards from "@/components/Lesson/VideoCards";
+import { lessonVideos } from "@/lib/curriculumFormat";
 
 function TabPanel(props) {
   const { children, value, index, ...other } = props;
@@ -370,38 +371,9 @@ const ContentPage = () => {
             )}
           </TabPanel>
           <TabPanel value={value} index={2}>
-            {content && content.youtubeLinks?.length > 0 ? (
-              <Box>
-                <Box>
-                  <Grid container spacing={2} sx={{ padding: 1, mb: 1 }}>
-                    {content.youtubeLinks.map((item, index) => (
-                      <Grid
-                        size={{ xs: 12, md: 6, lg: 4 }}
-                        key={`quest-${index}`}
-                      >
-                        <Box
-                          sx={{
-                            bgcolor: "transparent",
-                            border: "none",
-                          }}
-                        >
-                          <CardMedia
-                            component="iframe"
-                            title={`YouTube Video ${index + 1}`}
-                            src={`https://www.youtube.com/embed/${item}`}
-                            height={250}
-                            allowFullScreen
-                            sx={{
-                              borderRadius: 5,
-                              bgcolor: "transparent",
-                              border: "none",
-                            }}
-                          />
-                        </Box>
-                      </Grid>
-                    ))}
-                  </Grid>
-                </Box>
+            {content && lessonVideos(content).length > 0 ? (
+              <Box sx={{ p: { xs: 0.5, md: 1 } }}>
+                <VideoCards videos={lessonVideos(content)} />
               </Box>
             ) : (
               <Box

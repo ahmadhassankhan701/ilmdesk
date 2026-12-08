@@ -61,6 +61,14 @@ service firebase.storage {
       allow delete: if isBrandAdmin();
     }
 
+    match /BlogImages/{fileName} {
+      allow read: if true;
+      allow create, update: if isBrandAdmin()
+        && request.resource.size < 800 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if isBrandAdmin();
+    }
+
     match /ClassPDFFiles/{ownerId}/{fileName} {
       allow read: if true;
       allow create, update: if isBrandAdmin()

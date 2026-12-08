@@ -2,16 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Box, Button, CircularProgress, Skeleton, TextField, Typography } from "@mui/material";
+import { Box, Button, Skeleton, TextField, Typography } from "@mui/material";
 import { doc, getDoc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import renderHTML from "react-render-html";
 import { db } from "@/firebase";
 import { accent, accentHover, ink, muted, navy, primary, primaryHover } from "@/lib/brand";
 import { pageBackground, pageColumnSx } from "@/lib/pageColumn";
 import PageTrail from "@/components/PageTrail";
-import PDFQuizDownload from "@/components/Modals/PDFQuizDownload";
+import ResultReport from "@/components/Quiz/ResultReport";
 import { nameError } from "@/lib/formValidation";
 import { topicsHref } from "@/lib/classCatalog";
 
@@ -36,14 +35,6 @@ function letter(index) {
   return String.fromCharCode(65 + index);
 }
 
-function plain(html) {
-  return String(html || "")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 function sameOption(selected, correct) {
   return selected !== undefined && selected !== null && Number(selected) === Number(correct);
 }
@@ -60,7 +51,6 @@ export default function PublicQuizPage({ params }) {
   const [timeLeft, setTimeLeft] = useState(null);
   const [needsConfirm, setNeedsConfirm] = useState(false);
   const [summary, setSummary] = useState(null);
-  const [downloadOpen, setDownloadOpen] = useState(false);
   const [topicList, setTopicList] = useState("/classes");
   const submitted = useRef(false);
   const answersRef = useRef({});
@@ -144,6 +134,7 @@ export default function PublicQuizPage({ params }) {
       incorrect: liveQuestions.length - correct,
       percentage,
       summary: rows,
+      submittedAt: Date.now(),
     });
     setStatus("done");
     setNeedsConfirm(false);
@@ -321,6 +312,18 @@ export default function PublicQuizPage({ params }) {
               )}
             </Box>
           </Box>
+        ) : status === "done" ? (
+          <ResultReport
+            quiz={quiz}
+            summary={summary}
+            student={{ name: summary?.studentName || studentName.trim() }}
+            meta={{ kind: "Class quiz", level: quiz?.difficulty || "", submittedAt: summary?.submittedAt }}
+            actions={
+              <Button component={Link} href={topicList} sx={{ textTransform: "none", fontWeight: 700, borderRadius: 999, px: 2.5, color: ink, border: "1px solid #C9D3D9" }}>
+                Back to topics
+              </Button>
+            }
+          />
         ) : (
           <>
             <Box
@@ -472,110 +475,7 @@ export default function PublicQuizPage({ params }) {
                   </Button>
                 </Box>
               </Box>
-            ) : (
-              <Box sx={{ mt: 1.5, display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "minmax(240px, 0.7fr) minmax(0, 1.5fr)" }, alignItems: "start" }}>
-                <Box sx={{ bgcolor: "#fff", border: "1px solid #E2E8EC", borderRadius: "22px", p: { xs: 2.5, md: 3 }, position: { md: "sticky" }, top: { md: 156 } }}>
-                  <Typography sx={{ color: primary, fontSize: 13, fontWeight: 700, letterSpacing: 1.1, textTransform: "uppercase" }}>
-                    {summary?.studentName}
-                  </Typography>
-                  <Box sx={{ display: "grid", placeItems: "center", mt: 2 }}>
-                    <Box sx={{ position: "relative", width: 148, height: 148 }}>
-                      <CircularProgress variant="determinate" value={100} size={148} thickness={4} sx={{ color: "#E2E8EC", position: "absolute", inset: 0 }} />
-                      <CircularProgress variant="determinate" value={Math.max(0, Math.min(100, summary?.percentage || 0))} size={148} thickness={4} sx={{ color: primary, position: "absolute", inset: 0 }} />
-                      <Box sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>
-                        <Typography sx={{ fontWeight: 700, fontSize: 28, letterSpacing: -0.6 }}>{Math.round(summary?.percentage || 0)}%</Typography>
-                      </Box>
-                    </Box>
-                  </Box>
-                  <Box sx={{ display: "grid", gap: 1, mt: 2.5 }}>
-                    <ScoreRow label="Correct" value={summary?.correct || 0} />
-                    <ScoreRow label="Incorrect" value={summary?.incorrect || 0} />
-                    <ScoreRow label="Attempted" value={summary?.attempted || 0} />
-                  </Box>
-                  <Button
-                    fullWidth
-                    variant="outlined"
-                    onClick={() => setDownloadOpen(true)}
-                    sx={{ mt: 2.5, textTransform: "none", fontWeight: 600, borderRadius: 999, borderColor: "#E2E8EC", color: ink, "&:hover": { borderColor: primary, bgcolor: "transparent" } }}
-                  >
-                    Download
-                  </Button>
-                  <Button
-                    fullWidth
-                    component={Link}
-                    href={topicList}
-                    sx={{ mt: 1, textTransform: "none", fontWeight: 600, color: primary }}
-                  >
-                    Back to topics
-                  </Button>
-                  <PDFQuizDownload
-                    duration={quiz?.duration || ""}
-                    questions={questions}
-                    title={title}
-                    summary={summary || {}}
-                    open={downloadOpen}
-                    setOpen={setDownloadOpen}
-                  />
-                </Box>
-                <Box sx={{ bgcolor: "#fff", border: "1px solid #E2E8EC", borderRadius: "22px", p: { xs: 2, md: 3 } }}>
-                  <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mb: 2.5 }}>
-                    {questions.map((_, index) => {
-                      const row = summary?.summary?.[index];
-                      const chosen = row?.selectedOption !== null && row?.selectedOption !== undefined;
-                      return (
-                        <QuestionChip
-                          key={index}
-                          index={index}
-                          current={index === current}
-                          correct={Boolean(row?.isCorrect)}
-                          wrong={chosen && !row?.isCorrect}
-                          onClick={() => setCurrent(index)}
-                        />
-                      );
-                    })}
-                  </Box>
-                  <Typography sx={{ color: muted, fontSize: 13, fontWeight: 700, letterSpacing: 0.8 }}>
-                    QUESTION {current + 1} OF {quizLength}
-                  </Typography>
-                  <Typography sx={{ fontWeight: 700, fontSize: { xs: 20, md: 24 }, letterSpacing: -0.4, lineHeight: 1.35, mt: 1 }}>
-                    {question?.question}
-                  </Typography>
-                  <Box sx={{ display: "grid", gap: 1, mt: 2.5 }}>
-                    {(question?.options || []).map((option, index) => {
-                      const selected = summary?.summary?.[current]?.selectedOption;
-                      const correct = sameOption(index, question?.correctOption);
-                      const chosen = sameOption(selected, index);
-                      const tone = correct ? "correct" : chosen ? "wrong" : "plain";
-                      const note = correct && chosen ? "Your answer · Correct" : correct ? "Correct" : chosen ? "Your answer" : "";
-                      return <ReviewOption key={`${current}-${index}`} letter={letter(index)} option={option} tone={tone} note={note} />;
-                    })}
-                  </Box>
-                  {plain(question?.explanation) ? (
-                    <Box sx={{ mt: 2.5, pt: 2, borderTop: "1px solid #E2E8EC" }}>
-                      <Typography sx={{ color: primary, fontSize: 13, fontWeight: 700, letterSpacing: 1.1, textTransform: "uppercase" }}>
-                        Explanation
-                      </Typography>
-                      <Box sx={{ mt: 1, color: ink, lineHeight: 1.7, "& p": { mb: 1 }, "& a": { color: primary } }}>
-                        {renderHTML(question.explanation)}
-                      </Box>
-                    </Box>
-                  ) : null}
-                  <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, mt: 3 }}>
-                    <Button disabled={current === 0} onClick={() => setCurrent(current - 1)} sx={{ textTransform: "none", fontWeight: 600, color: ink }}>
-                      Previous
-                    </Button>
-                    <Button
-                      disabled={current >= quizLength - 1}
-                      variant="contained"
-                      onClick={() => setCurrent(current + 1)}
-                      sx={{ textTransform: "none", fontWeight: 600, borderRadius: 999, px: 2.5, bgcolor: primary, boxShadow: "none", "&:hover": { bgcolor: primaryHover, boxShadow: "none" } }}
-                    >
-                      Next
-                    </Button>
-                  </Box>
-                </Box>
-              </Box>
-            )}
+            ) : null}
           </>
         )}
       </Box>
@@ -657,34 +557,6 @@ function QuestionChip({ index, current, answered, correct, wrong, onClick }) {
       }}
     >
       {index + 1}
-    </Box>
-  );
-}
-
-function ReviewOption({ letter: mark, option, tone, note }) {
-  const toneSx = {
-    correct: { borderColor: "#1B7F4E", bgcolor: "rgba(27, 127, 78, 0.08)", markBg: "#1B7F4E", markColor: "#fff" },
-    wrong: { borderColor: "#D64545", bgcolor: "rgba(214, 69, 69, 0.08)", markBg: "#D64545", markColor: "#fff" },
-    plain: { borderColor: "#E2E8EC", bgcolor: "#fff", markBg: "#F0F3F5", markColor: ink },
-  }[tone];
-  return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, borderRadius: "16px", border: `1px solid ${toneSx.borderColor}`, bgcolor: toneSx.bgcolor, px: 1.5, py: 1.25 }}>
-      <Box sx={{ width: 36, height: 36, borderRadius: "50%", display: "grid", placeItems: "center", flexShrink: 0, fontWeight: 700, bgcolor: toneSx.markBg, color: toneSx.markColor }}>
-        {mark}
-      </Box>
-      <Box sx={{ minWidth: 0 }}>
-        <Typography sx={{ lineHeight: 1.45 }}>{option}</Typography>
-        {note ? <Typography sx={{ color: tone === "wrong" ? "#D64545" : "#1B7F4E", fontSize: 12, fontWeight: 700, mt: 0.25 }}>{note}</Typography> : null}
-      </Box>
-    </Box>
-  );
-}
-
-function ScoreRow({ label, value }) {
-  return (
-    <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, borderTop: "1px solid #E2E8EC", pt: 1 }}>
-      <Typography sx={{ color: muted }}>{label}</Typography>
-      <Typography sx={{ fontWeight: 700 }}>{value}</Typography>
     </Box>
   );
 }

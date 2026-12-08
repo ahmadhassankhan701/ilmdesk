@@ -17,6 +17,8 @@ import {
   PersonOutline,
   RateReviewOutlined,
   QuizOutlined,
+  EmojiEventsOutlined,
+  ArticleOutlined,
 } from "@mui/icons-material";
 import { useAuth } from "@/context/AuthContext";
 import { clearSession } from "@/lib/accounts";
@@ -102,6 +104,8 @@ export default function SideBar({ children }) {
         { name: "Dashboard", icon: DashboardOutlined, route: "/dashboard" },
         { name: "Curriculum", icon: MenuBookOutlined, route: "/dashboard/curriculum" },
         { name: "Competitions", icon: QuizOutlined, route: "/dashboard/competitions" },
+        { name: "Results", icon: EmojiEventsOutlined, route: "/dashboard/results" },
+        { name: "Blog", icon: ArticleOutlined, route: "/dashboard/blog" },
         { name: "Reviews", icon: RateReviewOutlined, route: "/dashboard/reviews" },
         { name: "Payments", icon: AccountBalanceWalletOutlined, route: "/dashboard/payments" },
         { name: "Teachers", icon: Groups, route: "/dashboard/teachers" },

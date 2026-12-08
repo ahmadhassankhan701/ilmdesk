@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Box, Button, Typography } from "@mui/material";
 import { FacebookOutlined, WhatsApp, YouTube } from "@mui/icons-material";
 import { pageBackground, pageColumnSx } from "@/lib/pageColumn";
+import Blog from "@/components/Blogs/Blog";
 import {
   classPreview,
   courses,
@@ -442,6 +443,8 @@ export default function Home() {
             ))}
           </Box>
         </Box>
+
+        <Blog />
 
         <Box
           component="section"

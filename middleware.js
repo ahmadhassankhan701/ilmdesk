@@ -40,7 +40,7 @@ export default function middleware(req) {
 
   if (
     user &&
-    (path.startsWith("/dashboard/teachers") || path.startsWith("/dashboard/curriculum") || path.startsWith("/dashboard/competitions") || path.startsWith("/dashboard/reviews") || path.startsWith("/dashboard/payments")) &&
+    (path.startsWith("/dashboard/teachers") || path.startsWith("/dashboard/curriculum") || path.startsWith("/dashboard/competitions") || path.startsWith("/dashboard/reviews") || path.startsWith("/dashboard/payments") || path.startsWith("/dashboard/results") || path.startsWith("/dashboard/blog")) &&
     user.role !== ROLES.owner
   ) {
     return redirectTo(req, "/dashboard");

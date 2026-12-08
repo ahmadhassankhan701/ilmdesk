@@ -1,78 +1,74 @@
-import {
-  ArrowForwardOutlined,
-  CalendarTodayOutlined,
-  ChatBubbleOutline,
-} from "@mui/icons-material";
+"use client";
+
+import Link from "next/link";
 import { Box, Typography } from "@mui/material";
-const BlogCard = ({ image = "/heroCard2.png", title = "Blog" }) => {
+import { ArrowForward } from "@mui/icons-material";
+import { formatPostDate } from "@/lib/blogFormat";
+import { ink, muted, primary } from "@/lib/brand";
+
+/** One post in a grid. `feature` makes a wide card for the newest post. */
+export default function BlogCard({ post, feature = false }) {
+  const href = `/blog/${post.slug}`;
+  const tag = (post.tags || [])[0];
   return (
     <Box
-      boxShadow={
-        "rgba(50, 50, 93, 0.25) 0px 6px 12px -2px, rgba(0, 0, 0, 0.3) 0px 3px 7px -3px"
-      }
+      component={Link}
+      href={href}
       sx={{
-        // height: 420,
-        width: "100%",
-        borderRadius: 5,
+        display: "grid",
+        gridTemplateColumns: feature ? { xs: "1fr", md: "1.2fr 1fr" } : "1fr",
+        textDecoration: "none",
+        color: ink,
+        bgcolor: "#fff",
+        border: "1px solid #E2E8EC",
+        borderRadius: "22px",
+        overflow: "hidden",
+        height: "100%",
+        transition: "box-shadow 180ms ease, transform 180ms ease, border-color 180ms ease",
+        "&:hover": { boxShadow: "0 16px 40px rgba(10, 25, 47, 0.09)", transform: "translateY(-3px)", borderColor: "rgba(13, 154, 172, 0.4)" },
+        "&:hover .post-cover": { transform: "scale(1.03)" },
       }}
     >
-      <img
-        src={image}
-        alt="course"
-        style={{
-          width: "100%",
-          height: "50%",
-          objectFit: "cover",
-          borderTopLeftRadius: 10,
-          borderTopRightRadius: 10,
-        }}
-      />
-      <Box
-        sx={{
-          padding: "15px",
-          width: "100%",
-        }}
-      >
-        <Box display={"flex"} gap={2} alignItems={"center"}>
-          <Box display={"flex"} color={"white"} gap={1} alignItems={"center"}>
-            <CalendarTodayOutlined sx={{ color: "red", fontSize: 14 }} />
-            <Typography color={"red"} fontSize={12} fontWeight={"500"}>
-              July 1, 2025
-            </Typography>
-          </Box>
-          <Box display={"flex"} color={"white"} gap={1} alignItems={"center"}>
-            <ChatBubbleOutline sx={{ color: "red", fontSize: 14 }} />
-            <Typography color={"red"} fontSize={12} fontWeight={"500"}>
-              0
-            </Typography>
-          </Box>
+      <Box sx={{ overflow: "hidden", bgcolor: "#E2E8EC", aspectRatio: feature ? { xs: "16 / 9", md: "auto" } : "16 / 9", minHeight: feature ? { md: 340 } : 0 }}>
+        {post.coverImage ? (
+          <Box
+            className="post-cover"
+            component="img"
+            src={post.coverImage}
+            alt={post.coverAlt || post.title}
+            loading="lazy"
+            sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block", transition: "transform 400ms ease" }}
+          />
+        ) : (
+          <Box sx={{ width: "100%", height: "100%", background: "linear-gradient(145deg, #0A192F 0%, #123044 100%)" }} />
+        )}
+      </Box>
+      <Box sx={{ p: feature ? { xs: 2.5, md: 4 } : 2.5, display: "flex", flexDirection: "column", justifyContent: feature ? "center" : "flex-start" }}>
+        <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
+          {tag ? (
+            <Typography sx={{ color: primary, fontSize: 12, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase" }}>{tag}</Typography>
+          ) : null}
+          <Typography sx={{ color: muted, fontSize: 13 }}>
+            {[formatPostDate(post.publishedAt), `${post.readMinutes || 1} min read`].filter(Boolean).join(" · ")}
+          </Typography>
         </Box>
         <Typography
-          component={"h2"}
-          sx={{
-            fontSize: { xs: 18, sm: 20, md: 16, lg: 22 },
-            fontWeight: 600,
-            color: "rgb(0, 25, 32)",
-            my: 2,
-          }}
+          component="h3"
+          sx={{ fontWeight: 700, fontSize: feature ? { xs: 24, md: 32 } : 20, letterSpacing: feature ? -0.7 : -0.3, lineHeight: 1.2, mt: 1 }}
         >
-          {title}
+          {post.title}
         </Typography>
-        <Box display={"flex"} gap={0.5}>
+        {post.excerpt ? (
           <Typography
-            sx={{
-              fontWeight: "700",
-              fontSize: 14,
-              color: "#002935",
-            }}
+            sx={{ color: muted, mt: 1.25, lineHeight: 1.6, fontSize: feature ? 16 : 15, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: feature ? 4 : 3, WebkitBoxOrient: "vertical" }}
           >
-            Explore More
+            {post.excerpt}
           </Typography>
-          <ArrowForwardOutlined sx={{ color: "#0D9AAC", fontSize: 20 }} />
+        ) : null}
+        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: "auto", pt: 2, color: primary, fontWeight: 700, fontSize: 14 }}>
+          Read article <ArrowForward sx={{ fontSize: 17 }} />
         </Box>
       </Box>
     </Box>
   );
-};
-
-export default BlogCard;
+}
