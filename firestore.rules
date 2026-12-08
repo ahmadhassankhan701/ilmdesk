@@ -191,14 +191,37 @@ service cloud.firestore {
       allow update, delete: if isOwner();
     }
 
+    // A timed quiz (course quiz or competition) accepts an attempt only while it is open.
+    // Quizzes saved before startsAtMs/endsAtMs existed are not checked, as before.
+    // Two minutes of grace cover a submit that leaves just as the window closes.
+    function quizWindowOpen(quizId) {
+      let quiz = get(/databases/$(database)/documents/CourseQuizzes/$(quizId)).data;
+      return !('endsAtMs' in quiz)
+        || (
+          request.time.toMillis() >= quiz.startsAtMs
+          && request.time.toMillis() <= quiz.endsAtMs + 120000
+        );
+    }
+
     match /CourseQuizAttempts/{attemptId} {
-      allow read: if signedIn() && (
+      // A missing attempt can be read, so the quiz page can tell the student has not started.
+      allow get: if signedIn() && (
+        resource == null
+        || resource.data.studentId == request.auth.uid
+        || isOwner()
+      );
+      allow list: if signedIn() && (
         resource.data.studentId == request.auth.uid
         || isOwner()
       );
 
+      // New attempts use the id <quizId>_<studentId>, so each student has one attempt per quiz.
+      // A second create on that id is an update, which only the owner can make.
       allow create: if signedIn()
-        && request.resource.data.studentId == request.auth.uid;
+        && request.resource.data.studentId == request.auth.uid
+        && request.resource.data.quizId is string
+        && attemptId == request.resource.data.quizId + '_' + request.auth.uid
+        && quizWindowOpen(request.resource.data.quizId);
 
       allow update, delete: if isOwner();
     }
@@ -242,6 +265,18 @@ service cloud.firestore {
     match /ClassQuizzes/{id} {
       allow read: if true;
       allow write: if isOwner();
+    }
+
+    // Blog posts. The public site reads published posts only; drafts stay with the desk.
+    match /Blogs/{id} {
+      allow read: if resource.data.status == 'published' || isOwner();
+      allow create, update: if isOwner()
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 120
+        && request.resource.data.slug is string
+        && request.resource.data.status in ['draft', 'published'];
+      allow delete: if isOwner();
     }
 
     // Public quiz links collect a name on the page. They are not tied to an account.

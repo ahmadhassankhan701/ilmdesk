@@ -11,7 +11,7 @@ import { loadLesson, removeStoredFile, saveLesson, uploadCurriculumFile } from "
 import { DIFFICULTIES, emptyQuestion, newBlock, youtubeId } from "@/lib/curriculumFormat";
 import { PDF_MAX_BYTES, imagePrepNote, pdfLimitMessage } from "@/lib/mediaLimits";
 import { prepareImage, UploadPrepError } from "@/lib/prepareUpload";
-import { toDateTimeLocal } from "@/lib/quizWindow";
+import { formatQuizWhen, quizAccess, toDateTimeLocal } from "@/lib/quizWindow";
 import { mergeQuestions, parseCsv, questionsFromTable, sampleCsv } from "@/lib/quizSheet";
 
 const TABS = [
@@ -52,6 +52,7 @@ export default function LessonComposer({ kind, contentId, courseId, title }) {
   const [tab, setTab] = useState("text");
   const [editingQuizId, setEditingQuizId] = useState(null);
   const [videoDraft, setVideoDraft] = useState("");
+  const [videoTitle, setVideoTitle] = useState("");
   const savedPaths = useRef(new Set());
   const blocksRef = useRef([]);
   const imageFolder = kind === "class" ? "ClassImages" : "CourseImages";
@@ -91,6 +92,11 @@ export default function LessonComposer({ kind, contentId, courseId, title }) {
     for (const block of blocks) {
       if (block.type === "video" && !block.videoId) {
         toast.error("Add the missing video, or remove it.");
+        return;
+      }
+      if (block.type === "video" && !(block.title || "").trim()) {
+        toast.error("Every video needs a title. Add the missing one in the Video tab.");
+        setTab("video");
         return;
       }
     }
@@ -217,6 +223,11 @@ export default function LessonComposer({ kind, contentId, courseId, title }) {
   };
 
   const addVideo = () => {
+    const title = videoTitle.trim();
+    if (!title) {
+      toast.error("Give the video a title.");
+      return;
+    }
     const id = youtubeId(videoDraft);
     if (!id) {
       toast.error("Paste a YouTube link or video id.");
@@ -226,8 +237,9 @@ export default function LessonComposer({ kind, contentId, courseId, title }) {
       toast.error("That video is already in this lesson.");
       return;
     }
-    setBlocks((current) => [...current, { ...newBlock("video"), videoId: id }]);
+    setBlocks((current) => [...current, { ...newBlock("video"), videoId: id, title }]);
     setVideoDraft("");
+    setVideoTitle("");
   };
 
   const closeQuizForm = () => {
@@ -331,21 +343,50 @@ export default function LessonComposer({ kind, contentId, courseId, title }) {
           )}
           {tab === "video" && (
             <Box>
-              <Typography sx={{ color: muted, fontSize: 14, mb: 1.5 }}>Add YouTube links. Each one is saved as its own video.</Typography>
-              <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mb: 2 }}>
-                <TextField size="small" fullWidth placeholder="YouTube link" value={videoDraft} onChange={(event) => setVideoDraft(event.target.value)} sx={{ ...fieldSx, maxWidth: 420 }} />
-                <Button type="button" onClick={addVideo} sx={{ ...pillButton, width: "auto", py: 0.7, bgcolor: pine, color: "#fff", "&:hover": { bgcolor: "#0A8494" } }}>Add video</Button>
+              <Typography sx={{ color: muted, fontSize: 14, mb: 1.5 }}>Give each video a title, then paste its YouTube link. Students see the video in a card with the title below it.</Typography>
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) minmax(0, 1fr) auto" }, gap: 1, mb: 2, alignItems: "start" }}>
+                <TextField size="small" fullWidth label="Video title" placeholder="e.g. Atomic structure, part 1" value={videoTitle} onChange={(event) => setVideoTitle(event.target.value)} inputProps={{ maxLength: 120 }} sx={fieldSx} />
+                <TextField
+                  size="small"
+                  fullWidth
+                  label="YouTube link"
+                  placeholder="https://youtu.be/…"
+                  value={videoDraft}
+                  onChange={(event) => setVideoDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      addVideo();
+                    }
+                  }}
+                  sx={fieldSx}
+                />
+                <Button type="button" onClick={addVideo} sx={{ ...pillButton, width: "auto", py: 0.85, bgcolor: pine, color: "#fff", whiteSpace: "nowrap", "&:hover": { bgcolor: "#0A8494" } }}>Add video</Button>
               </Box>
               {videos.length === 0 ? (
                 <EmptyNote>No videos yet.</EmptyNote>
               ) : (
-                <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 1.5 }}>
+                <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 1.5 }}>
                   {videos.map((video) => (
-                    <Box key={video.id} sx={{ position: "relative", borderRadius: "16px", overflow: "hidden", border: "1px solid #E2E8EC" }}>
-                      <Box component="img" src={`https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`} alt="" sx={{ width: "100%", height: 124, objectFit: "cover", display: "block", bgcolor: "#0A192F" }} />
-                      <IconButton aria-label="Remove video" onClick={() => removeItem(video)} sx={{ position: "absolute", top: 6, right: 6, width: 28, height: 28, bgcolor: "#fff", color: ink, "&:hover": { bgcolor: "#fff" } }}>
-                        <Close sx={{ fontSize: 16 }} />
-                      </IconButton>
+                    <Box key={video.id} sx={{ borderRadius: "16px", overflow: "hidden", border: (video.title || "").trim() ? "1px solid #E2E8EC" : `1px solid ${accent}`, bgcolor: "#fff" }}>
+                      <Box sx={{ position: "relative" }}>
+                        <Box component="img" src={`https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`} alt="" sx={{ width: "100%", aspectRatio: "16 / 9", objectFit: "cover", display: "block", bgcolor: "#0A192F" }} />
+                        <IconButton aria-label="Remove video" onClick={() => removeItem(video)} sx={{ position: "absolute", top: 6, right: 6, width: 28, height: 28, bgcolor: "#fff", color: ink, "&:hover": { bgcolor: "#fff" } }}>
+                          <Close sx={{ fontSize: 16 }} />
+                        </IconButton>
+                      </Box>
+                      <Box sx={{ p: 1 }}>
+                        <TextField
+                          size="small"
+                          fullWidth
+                          placeholder="Video title"
+                          value={video.title || ""}
+                          error={!(video.title || "").trim()}
+                          onChange={(event) => patchBlock(video.id, { title: event.target.value })}
+                          inputProps={{ maxLength: 120, "aria-label": "Video title" }}
+                          sx={fieldSx}
+                        />
+                      </Box>
                     </Box>
                   ))}
                 </Box>
@@ -437,6 +478,13 @@ function quizName(quiz, index) {
   return title || `Quiz ${index + 1}`;
 }
 
+function windowLabel(quiz) {
+  const access = quizAccess(quiz);
+  if (access.phase === "open") return `Unlocked until ${formatQuizWhen(access.end)}`;
+  if (access.phase === "upcoming") return `Locked · opens ${formatQuizWhen(access.start)}`;
+  return "Locked · closed";
+}
+
 function questionCount(quiz) {
   return (quiz.questions || []).filter(
     (question) => (question.question || "").trim() || (question.options || []).some((option) => (option || "").trim())
@@ -502,12 +550,18 @@ function QuizDesk({ quizzes, editing, scheduled, onAdd, onEdit, onBack, onRemove
                       quiz.difficulty,
                       quiz.duration ? `${quiz.duration} min` : "",
                       count === 1 ? "1 question" : `${count} questions`,
+                      scheduled && quiz.startsAt ? windowLabel(quiz) : "",
                     ]
                       .filter(Boolean)
                       .join(" · ")}
                   </Typography>
                 </Box>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexShrink: 0 }}>
+                  {scheduled && quiz.quizId ? (
+                    <Button type="button" component="a" href={`/dashboard/results?quiz=${quiz.quizId}`} sx={quietButton}>
+                      Results
+                    </Button>
+                  ) : null}
                   <Button type="button" onClick={() => onEdit(quiz.id)} sx={quietButton}>
                     Edit quiz
                   </Button>
